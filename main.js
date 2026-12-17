@@ -97,13 +97,7 @@ function updateStage(p) {
   $("#monkeyLabel").textContent = i ? "Monkey brain + AI" : "Monkey brain";
   $(".caption").textContent = captions[i];
 }
-const [network, cortex] = await Promise.all([
-  fetch("assets/nodes.json").then((r) => r.json()),
-  fetch("assets/cortex.bin")
-    .then((r) => r.arrayBuffer())
-    .then((a) => new Uint8Array(a)),
-]);
-const [nodes, edges] = network;
+const [nodes, edges] = await fetch("assets/nodes.json").then((r) => r.json());
 const specks = Array.from({ length: 650 }, () => [
   random() * 850 - 155,
   random() * 640 - 50,
@@ -245,108 +239,107 @@ function drawMesh(t, scroll) {
   }
 }
 
-// Each group of four bytes is a cortical vertex: x, y, depth and lighting.
-const particles = [];
-for (let i = 0; i < cortex.length; i += 4) {
-  const x = (cortex[i] - 128) / 86,
-    y = (cortex[i + 1] - 128) / 86,
-    z = cortex[i + 2] / 69;
-  const angle = Math.atan2(y, x),
-    d = Math.hypot(x, y);
-  particles.push({
-    x,
-    y,
-    z,
-    light: cortex[i + 3] / 255,
-    a: angle,
-    d,
-    noise: random(),
-    phase: random() * Math.PI * 2,
-  });
-}
-// Smooth radial bounds, sampled from the same mesh, keep the shell close to the folds.
-const envelope = [
-  0.995, 0.981, 0.963, 0.945, 0.927, 0.909, 0.89, 0.87, 0.851, 0.833, 0.819,
-  0.807, 0.793, 0.777, 0.76, 0.744, 0.73, 0.717, 0.706, 0.697, 0.693, 0.693,
-  0.696, 0.701, 0.705, 0.706, 0.705, 0.7, 0.695, 0.692, 0.694, 0.702, 0.711,
-  0.719, 0.723, 0.727, 0.734, 0.746, 0.759, 0.771, 0.778, 0.781, 0.783, 0.784,
-  0.786, 0.788, 0.793, 0.797, 0.8, 0.799, 0.795, 0.792, 0.793, 0.799, 0.808,
-  0.82, 0.834, 0.847, 0.858, 0.869, 0.883, 0.902, 0.923, 0.943, 0.96, 0.976,
-  0.991, 1.005, 1.015, 1.02, 1.019, 1.011, 0.989, 0.948, 0.89, 0.826, 0.768,
-  0.723, 0.688, 0.659, 0.634, 0.613, 0.596, 0.586, 0.582, 0.58, 0.579, 0.578,
-  0.576, 0.573, 0.57, 0.568, 0.57, 0.579, 0.596, 0.618, 0.642, 0.667, 0.692,
-  0.715, 0.733, 0.745, 0.752, 0.756, 0.759, 0.762, 0.765, 0.765, 0.76, 0.747,
-  0.731, 0.72, 0.721, 0.741, 0.776, 0.82, 0.865, 0.905, 0.938, 0.966, 0.987,
-  1.004, 1.016, 1.022, 1.021, 1.016, 1.011, 1.004,
+// Frontal cortex diagram. Coordinates use the same spacing as the reference,
+// with the vertical centerline at x = 0. Each ring starts at the crown.
+const core = [
+  [0, -85],
+  [-68, -23],
+  [0, -25],
+  [68, -23],
+  [-145, 19],
+  [-67, 32],
+  [0, 32],
+  [67, 32],
+  [145, 19],
+  [-95, 89],
+  [0, 94],
+  [95, 89],
 ];
-for (const o of particles) {
-  const n = (o.a / Math.PI + 1) * 64,
-    j = Math.floor(n);
-  o.outline = mix(envelope[j % 128], envelope[(j + 1) % 128], n - j);
-}
-const layers = ["#bcc4c6", "#57eda5", "#5eabff"];
+const shell = [
+  [0, -151],
+  [90, -104],
+  [150, -59],
+  [222, 23],
+  [180, 104],
+  [95, 151],
+  [0, 151],
+  [-95, 151],
+  [-180, 104],
+  [-222, 23],
+  [-150, -59],
+  [-90, -104],
+];
+const outerShell = [
+  [0, -215],
+  [74, -189],
+  [144, -151],
+  [206, -105],
+  [260, -56],
+  [288, 22],
+  [260, 100],
+  [207, 163],
+  [135, 207],
+  [46, 218],
+  [-46, 218],
+  [-135, 207],
+  [-207, 163],
+  [-260, 100],
+  [-288, 22],
+  [-260, -56],
+  [-206, -105],
+  [-144, -151],
+  [-74, -189],
+];
+const aiColor = getComputedStyle(document.documentElement)
+  .getPropertyValue("--blue")
+  .trim();
+const pointer = $(".pointer");
 function drawBrains(canvas, t, p, isMonkey) {
   const c = canvas.getContext("2d"),
     w = canvas.width,
     h = canvas.height;
   c.clearRect(0, 0, w, h);
-  const unit = Math.min(w * 0.174, h * 0.462),
-    cy = h * 0.506;
-  const grow = isMonkey ? ease((p - 0.29) / 0.56) : ease(p * 2.6);
-  const core = isMonkey ? 0.51 + 0.24 * grow : 1;
-  const turn = Math.sin(t * 0.32) * 0.082;
-  // Gray and green stages share the same underlying surface.
-  for (let side = 0; side < 2; side++) {
-    const cx = w * (side ? 0.75 : 0.25),
-      size = unit * (side ? core : 1);
-    const scale = isMonkey && side ? 0.88 : 1;
-    const tint = side ? ease((p - 0.13) / 0.47) : 0;
-    const rgb = [188 - 101 * tint, 196 + 41 * tint, 198 - 33 * tint].map(
-      Math.round,
-    );
-    c.fillStyle = `rgb(${rgb})`;
-    const limit = side && isMonkey ? 1700 : particles.length;
-    for (let j = 0; j < limit; j++) {
-      const o = particles[j],
-        f = 0.16 + 0.66 * o.light + 0.22 * o.z;
-      const x = o.x + turn * (o.z - 0.5),
-        y = o.y * scale;
-      const r =
-        unit *
-        (0.0041 + 0.0059 * o.noise + 0.0027 * o.light) *
-        (side && isMonkey ? 0.91 : 1);
-      c.globalAlpha = clamp(f * f + 0.135);
-      dot(c, cx + x * size, cy + y * size, r);
+  const unit = Math.min(w / 1280, h / 438);
+  const cy = h / 2;
+  const growth = isMonkey ? ease((p - 0.18) / 0.68) : 0;
+  const scale = isMonkey ? mix(0.54, 0.84, growth) : 1;
+  const breathe = 1 + 0.009 * Math.sin(t * 1.5);
+  // Both baseline brains use the same scale. No rotation or perspective:
+  // the biological dots stay in their rows while the AI layer arrives.
+  for (const side of [0, 1]) {
+    const cx = w * (side ? 0.75 : 0.25);
+    const size = unit * (side ? scale : 1) * breathe;
+    for (const [x, y] of core) {
+      const tint = side ? ease((p - 0.13 - ((y + 85) / 179) * 0.17) / 0.27) : 0;
+      c.fillStyle = `rgb(${Math.round(mix(180, 87, tint))},${Math.round(mix(189, 237, tint))},${Math.round(mix(191, 165, tint))})`;
+      dot(c, cx + x * size, cy + y * size, 20 * size);
     }
     if (!side) continue;
-    const limitBlue = isMonkey ? 3650 : 1460;
-    c.fillStyle = layers[2];
-    for (let j = 0; j < limitBlue; j++) {
-      const o = particles[j];
-      const opacity = ease(
-        (p - (isMonkey ? 0.08 : 0.012) - o.noise * (isMonkey ? 0.42 : 0.28)) /
-          0.25,
-      );
-      if (opacity === 0) continue;
-      const a = o.a + (1 - opacity) * 1.55 + 0.012 * Math.cos(t + o.phase);
-      const big = isMonkey
-        ? core + 0.014 + (0.22 + 0.4 * grow) * o.noise
-        : 1.005 + 0.18 * o.noise;
-      // A loose envelope preserves the projected shape without obscuring the core.
-
-      const outline = o.outline;
-      const radius =
-        unit *
-        (big * outline +
-          (1 - opacity) * (0.41 + 0.26 * o.noise) +
-          0.017 * Math.sin(o.phase + 0.9 * t));
-      const px = cx + Math.cos(a) * radius,
-        py = cy + Math.sin(a) * radius * (isMonkey ? 0.912 : 1);
-      if (py < 2 || py > h - 2 || px < w * 0.514 || px > w * 0.995) continue;
-      c.globalAlpha = opacity * (0.72 + 0.265 * Math.cos(o.phase + t * 0.8));
-      dot(c, px, py, unit * (0.005 + 0.007 * o.light));
+    c.fillStyle = aiColor;
+    function addLayer(points, start) {
+      points.forEach(([x, y], i) => {
+        // Paired left/right arrivals trace the perimeter from top to bottom.
+        const delay = (Math.min(i, points.length - i) / points.length) * 0.4;
+        const arrival = ease((p - start - delay) / 0.23);
+        if (!arrival) return;
+        const drift = 1 - arrival;
+        const dx = x * (1 + 0.19 * drift) + (Math.sign(x) || 0) * 32 * drift;
+        const dy = y * (1 + 0.19 * drift) - 26 * drift;
+        c.globalAlpha = arrival;
+        dot(
+          c,
+          cx + dx * size,
+          cy + dy * size,
+          20 * size * (0.55 + 0.45 * arrival),
+        );
+      });
+      c.globalAlpha = 1;
     }
-    c.globalAlpha = 1;
+    addLayer(shell, isMonkey ? 0.08 : 0.015);
+    if (isMonkey) addLayer(outerShell, 0.44);
+  }
+  if (!isMonkey) {
+    pointer.style.opacity = ease((p - 0.29) / 0.13);
   }
 }
 function drawWaves(t) {
@@ -378,6 +371,10 @@ function resize() {
     canvas.width = canvas.clientWidth * ratio;
     canvas.height = canvas.clientHeight * ratio;
   }
+  // Point to the upper-right AI dot at all canvas aspect ratios.
+  const unit = Math.min(human.clientWidth / 1280, human.clientHeight / 438);
+  pointer.style.left = `${human.clientWidth * 0.75 + 173 * unit}px`;
+  pointer.style.top = `${human.offsetTop + human.clientHeight / 2 - 82 * unit}px`;
   dirty = true;
 }
 new ResizeObserver(resize).observe(document.body);
