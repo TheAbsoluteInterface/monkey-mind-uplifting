@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monkey Mind Uplifting — A thought experiment</title>
+    <meta
+      name="description"
+      content="An interactive thought experiment about primate minds, artificial intelligence and what it means to be conscious."
+    />
+    <meta name="theme-color" content="#040a0a" />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="preload" href="assets/macaque.webp" as="image" />
+    <link
+      rel="preload"
+      href="assets/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="assets/serif.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <svg class="defs" aria-hidden="true">
+      <defs>
+        <symbol viewBox="0 0 24 24" id="heart">
+          <path
+            d="M12 20.5 3.4 12C-2.5 5.5 6.7-1 12 6 17.3-1 26.5 5.5 20.6 12Z"
+          />
+        </symbol>
+        <symbol viewBox="0 0 24 24" id="arrow">
+          <path d="M12 2v19m-7-7 7 7 7-7" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <a class="brand" href="#hero"
+        ><img src="assets/mark.svg" alt="" width="38" height="38" />Monkey Mind
+        Uplifting</a
+      >
+      <nav id="navigation" aria-label="Main">
+        <a href="#hero" aria-current="location">Overview</a
+        ><a href="#concept">The Concept</a><a href="#model">Simulation</a
+        ><a href="#about">About</a>
+      </nav>
+      <div class="actions">
+        <button
+          class="sound"
+          aria-label="Ambient sound"
+          title="Turn sound on"
+          aria-pressed="false"
+        >
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </button>
+        <a class="pill" href="#support"
+          ><svg><use href="#heart" /></svg>Donate</a
+        >
+        <button
+          class="menu"
+          aria-expanded="false"
+          aria-controls="navigation"
+          aria-label="Toggle navigation"
+        ></button>
+      </div>
+    </header>
+    <main>
+      <section id="hero">
+        <div class="visual">
+          <img
+            fetchpriority="high"
+            src="assets/macaque.webp"
+            alt="A bonnet macaque studying its hand, with glowing connections around its head."
+          />
+          <canvas id="mesh" aria-hidden="true"></canvas>
+        </div>
+        <div class="intro">
+          <div class="eyebrow">A thought experiment</div>
+          <h1>What if we made<br />monkeys become<br /><em>conscious?</em></h1>
+          <p>
+            Monkeys are already sentient. Could artificial intelligence change
+            how they think?
+          </p>
+        </div>
+        <div class="hero-foot mono">
+          <a href="#concept" class="scroll"
+            ><span
+              ><svg><use href="#arrow" /></svg></span
+            >Scroll to explore</a
+          >
+          <span class="figure"
+            ><svg viewBox="0 0 22 22">
+              <path
+                d="M1 7V1h6m8 0h6v6m0 8v6h-6m-8 0H1v-6M8 11h6m-3-3v6"
+              /></svg
+            >Fig. 01 <b>/</b> Macaca radiata</span
+          >
+        </div>
+      </section>
+      <section id="concept" class="chapter">
+        <div class="scene">
+          <div class="eyebrow">01 &nbsp;/&nbsp; The concept</div>
+          <h2>
+            With the power of AI, <br />this idea might be <em>possible.</em>
+          </h2>
+          <p>
+            Start with a human brain. Imagine an AI memory aid that could remind
+            you where and when you first met someone.
+          </p>
+          <div class="diagram">
+            <div class="labels mono">
+              <span>Human brain</span><span>Human brain + AI</span>
+            </div>
+            <canvas
+              aria-label="Gray dots represent a human brain. In the augmented model the dots turn green and blue AI units gather around them."
+              role="img"
+            ></canvas>
+            <svg class="flow" viewBox="0 0 84 20" aria-hidden="true">
+              <path d="M1 10h80M72 1l9 9-9 9" />
+            </svg>
+            <span class="pointer mono"
+              >AI neurons<svg viewBox="0 0 55 34">
+                <path d="M55 1H29L2 31m0-9v9h9" /></svg
+            ></span>
+          </div>
+          <ul class="legend">
+            <li>Human neurons</li>
+            <li>AI-augmented human neurons</li>
+            <li>AI neurons</li>
+          </ul>
+          <a class="next mono" href="#model"
+            >Try the simulation <svg><use href="#arrow" /></svg
+          ></a>
+        </div>
+      </section>
+      <section id="model" class="chapter">
+        <div class="scene">
+          <div class="eyebrow">02 &nbsp;/&nbsp; Simulation</div>
+          <h2>What if we gave AI <em>to monkeys?</em></h2>
+          <p class="caption">
+            A monkey might remember which trees bear fruit. What if it could
+            also draw on years of forest observations?
+          </p>
+          <div class="diagram">
+            <div class="labels mono">
+              <span>Human brain</span><span id="monkeyLabel">Monkey brain</span>
+            </div>
+            <canvas
+              role="img"
+              aria-label="A smaller gray monkey brain turns green as a thick shell of blue AI dots gathers around it. The combined model grows larger than the human reference."
+            ></canvas>
+            <span class="versus mono">vs</span>
+          </div>
+          <ul class="legend">
+            <li>Biological neurons</li>
+            <li>AI-augmented neurons</li>
+            <li>AI neurons</li>
+          </ul>
+          <div class="steps" aria-label="Simulation stages">
+            <button aria-pressed="true">Baseline</button
+            ><button aria-pressed="false">Connect AI</button
+            ><button aria-pressed="false">Augment</button>
+          </div>
+          <small
+            >Illustrative model only. Size represents information access, not
+            intelligence or brain volume.</small
+          >
+        </div>
+      </section>
+      <section id="about">
+        <img
+          loading="lazy"
+          src="assets/portrait.webp"
+          alt="A monkey looking directly at the viewer"
+        />
+        <div>
+          <div class="eyebrow">03 &nbsp;/&nbsp; About the project</div>
+          <h2>Monkeys are <br />already <em>sentient.</em></h2>
+          <p>
+            Monkeys feel pain, form friendships, and learn from each other. They
+            don’t need AI to have experiences of their own.
+          </p>
+          <p>
+            Monkey Mind Uplifting asks a narrower question: could a monkey use
+            an AI tool to solve a problem it couldn’t solve alone?
+          </p>
+          <p>
+            The blue dots stand for software, not living cells. This is a
+            thought experiment, not an animal study or a way to create
+            consciousness.
+          </p>
+          <a
+            class="text-link"
+            target="_blank"
+            rel="noopener"
+            href="https://sites.google.com/nyu.edu/nydeclaration/declaration"
+            >Read the New York Declaration on Animal Consciousness ↗</a
+          >
+        </div>
+      </section>
+      <section id="support">
+        <canvas aria-hidden="true"></canvas>
+        <div class="eyebrow">Support the project</div>
+        <h2>Help us explore <em>further.</em></h2>
+        <p>
+          Support the creator’s open-source work, including this interactive
+          exploration of primate cognition.
+        </p>
+        <a
+          class="pill"
+          href="https://github.com/sponsors/TheAbsoluteInterface?frequency=one-time"
+          target="_blank"
+          rel="noopener"
+          ><svg><use href="#heart" /></svg>Donate via GitHub <span>↗</span></a
+        >
+        <small
+          >GitHub Sponsors · One-time payment to @TheAbsoluteInterface</small
+        >
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#hero"
+        ><img src="assets/mark.svg" width="32" height="32" alt="" />Monkey Mind
+        Uplifting</a
+      ><a href="https://github.com/TheAbsoluteInterface/monkey-mind-uplifting"
+        >GitHub ↗</a
+      ><a
+        href="https://github.com/TheAbsoluteInterface/monkey-mind-uplifting#credits"
+        >Credits ↗</a
+      ><a href="#hero">Back to top ↑</a>
+    </footer>
+  </body>
+</html>
