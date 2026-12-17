@@ -239,57 +239,85 @@ function drawMesh(t, scroll) {
   }
 }
 
-// Frontal cortex diagram. Coordinates use the same spacing as the reference,
-// with the vertical centerline at x = 0. Each ring starts at the crown.
-const core = [
-  [0, -85],
-  [-68, -23],
-  [0, -25],
-  [68, -23],
-  [-145, 19],
-  [-67, 32],
-  [0, 32],
-  [67, 32],
-  [145, 19],
-  [-95, 89],
-  [0, 94],
-  [95, 89],
+// Each row is an inclusive range of dots on the right. Reflect the rows
+// across an empty center column to show the two hemispheres from the front.
+const humanRows = [
+  [1, 3],
+  [1, 5],
+  [1, 7],
+  [1, 8],
+  [1, 9],
+  [1, 9],
+  [1, 10],
+  [1, 10],
+  [1, 10],
+  [1, 10],
+  [1, 10],
+  [1, 9],
+  [1, 9],
+  [3, 8],
+  [4, 7],
+  [5, 6],
 ];
-const shell = [
-  [0, -151],
-  [90, -104],
-  [150, -59],
-  [222, 23],
-  [180, 104],
-  [95, 151],
-  [0, 151],
-  [-95, 151],
-  [-180, 104],
-  [-222, 23],
-  [-150, -59],
-  [-90, -104],
+const macaqueRows = [
+  [1, 2],
+  [1, 4],
+  [1, 5],
+  [1, 6],
+  [1, 7],
+  [1, 7],
+  [1, 7],
+  [3, 7],
+  [4, 6],
+  [4, 5],
 ];
-const outerShell = [
-  [0, -215],
-  [74, -189],
-  [144, -151],
-  [206, -105],
-  [260, -56],
-  [288, 22],
-  [260, 100],
-  [207, 163],
-  [135, 207],
-  [46, 218],
-  [-46, 218],
-  [-135, 207],
-  [-207, 163],
-  [-260, 100],
-  [-288, 22],
-  [-260, -56],
-  [-206, -105],
-  [-144, -151],
-  [-74, -189],
+// Use a separate contour for the thick macaque shell. A simple expansion
+// would close the central gap and erase its characteristic lower arch.
+const augmentedMacaqueRows = [
+  [2, 4],
+  [1, 6],
+  [1, 8],
+  [1, 9],
+  [1, 10],
+  [1, 10],
+  [1, 11],
+  [1, 11],
+  [1, 11],
+  [1, 11],
+  [1, 11],
+  [1, 11],
+  [2, 10],
+  [3, 10],
+  [4, 9],
+  [4, 8],
+  [5, 7],
+  [6, 7],
 ];
+function silhouette(rows, pitch, outer) {
+  const layers = Array.from({ length: outer ? 5 : 2 }, () => []);
+  const extent = outer ? 4 : 1;
+  const center = (rows.length - 1) / 2;
+  for (let row = -extent; row < rows.length + extent; row++) {
+    const [start, end] = outer ? outer[row + extent] : [1, 11];
+    for (let col = start; col <= end; col++) {
+      // Distance to the nearest biological dot determines the arrival wave.
+      const distance = Math.min(
+        ...rows.map(([lo, hi], i) =>
+          Math.hypot(row - i, Math.max(0, lo - col, col - hi)),
+        ),
+      );
+      if (!outer && distance > 1) continue;
+      const layer = Math.min(extent, Math.round(distance));
+      const y = (row - center) * pitch;
+      // Slightly taper the central cleft away from the crown.
+      const x = (col - (row > 0 && row < rows.length - 2 ? 0.14 : 0)) * pitch;
+      layers[layer].push([-x, y], [x, y]);
+    }
+  }
+  return { layers, pitch };
+}
+const humanShape = silhouette(humanRows, 18);
+const macaqueShape = silhouette(macaqueRows, 23, augmentedMacaqueRows);
 const aiColor = getComputedStyle(document.documentElement)
   .getPropertyValue("--blue")
   .trim();
@@ -300,47 +328,43 @@ function drawBrains(canvas, t, p, isMonkey) {
     h = canvas.height;
   c.clearRect(0, 0, w, h);
   const unit = Math.min(w / 1280, h / 438);
-  const cy = h / 2;
-  const growth = isMonkey ? ease((p - 0.18) / 0.68) : 0;
-  const scale = isMonkey ? mix(0.54, 0.84, growth) : 1;
-  const breathe = 1 + 0.009 * Math.sin(t * 1.5);
-  // Both baseline brains use the same scale. No rotation or perspective:
-  // the biological dots stay in their rows while the AI layer arrives.
+  const growth = ease((p - 0.18) / 0.68);
+  const breathe = 1 + 0.006 * Math.sin(t * 1.5);
   for (const side of [0, 1]) {
-    const cx = w * (side ? 0.75 : 0.25);
-    const size = unit * (side ? scale : 1) * breathe;
-    for (const [x, y] of core) {
-      const tint = side ? ease((p - 0.13 - ((y + 85) / 179) * 0.17) / 0.27) : 0;
+    const small = side && isMonkey;
+    const { layers, pitch } = small ? macaqueShape : humanShape;
+    const cx = w * (side ? 0.75 : 0.25),
+      cy = h / 2;
+    const size = unit * breathe * (small ? mix(0.58, 0.965, growth) : 1);
+    const radius = pitch * 0.338 * size;
+    for (const [x, y] of layers[0]) {
+      const tint = side
+        ? ease((p - 0.13 - ((y + 130) / 260) * 0.17) / 0.27)
+        : 0;
       c.fillStyle = `rgb(${Math.round(mix(180, 87, tint))},${Math.round(mix(189, 237, tint))},${Math.round(mix(191, 165, tint))})`;
-      dot(c, cx + x * size, cy + y * size, 20 * size);
+      dot(c, cx + x * size, cy + y * size, radius);
     }
     if (!side) continue;
     c.fillStyle = aiColor;
-    function addLayer(points, start) {
-      points.forEach(([x, y], i) => {
-        // Paired left/right arrivals trace the perimeter from top to bottom.
-        const delay = (Math.min(i, points.length - i) / points.length) * 0.4;
-        const arrival = ease((p - start - delay) / 0.23);
-        if (!arrival) return;
+    for (let i = 1; i < layers.length; i++) {
+      const start = small ? 0.075 + (i - 1) * 0.16 : 0.015;
+      for (const [x, y] of layers[i]) {
+        const delay = 0.15 * clamp((y + 185) / 370);
+        const arrival = ease((p - start - delay) / 0.19);
+        if (!arrival) continue;
         const drift = 1 - arrival;
-        const dx = x * (1 + 0.19 * drift) + (Math.sign(x) || 0) * 32 * drift;
-        const dy = y * (1 + 0.19 * drift) - 26 * drift;
         c.globalAlpha = arrival;
         dot(
           c,
-          cx + dx * size,
-          cy + dy * size,
-          20 * size * (0.55 + 0.45 * arrival),
+          cx + (x * (1 + 0.18 * drift) + Math.sign(x) * 20 * drift) * size,
+          cy + y * (1 + 0.22 * drift) * size,
+          radius * (0.6 + 0.4 * arrival),
         );
-      });
-      c.globalAlpha = 1;
+      }
     }
-    addLayer(shell, isMonkey ? 0.08 : 0.015);
-    if (isMonkey) addLayer(outerShell, 0.44);
+    c.globalAlpha = 1;
   }
-  if (!isMonkey) {
-    pointer.style.opacity = ease((p - 0.29) / 0.13);
-  }
+  if (!isMonkey) pointer.style.opacity = ease((p - 0.19) / 0.15);
 }
 function drawWaves(t) {
   const c = waves.getContext("2d"),
@@ -373,8 +397,8 @@ function resize() {
   }
   // Point to the upper-right AI dot at all canvas aspect ratios.
   const unit = Math.min(human.clientWidth / 1280, human.clientHeight / 438);
-  pointer.style.left = `${human.clientWidth * 0.75 + 173 * unit}px`;
-  pointer.style.top = `${human.offsetTop + human.clientHeight / 2 - 82 * unit}px`;
+  pointer.style.left = `${human.clientWidth * 0.75 + 165 * unit}px`;
+  pointer.style.top = `${human.offsetTop + human.clientHeight / 2 - 102 * unit}px`;
   dirty = true;
 }
 new ResizeObserver(resize).observe(document.body);
